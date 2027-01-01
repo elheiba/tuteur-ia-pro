@@ -6,7 +6,7 @@ on:
     inputs:
       etape:
         type: choice
-        options: [complet, 2-video, 3-fichiers, 4-livres]
+        options: [complet, 2-video, 3-fichiers, 4-livres, verifier]
       tache:
         required: true
 
@@ -25,7 +25,7 @@ env:
 
 jobs:
   demande:
-    if: inputs.etape != '3-fichiers' && inputs.etape != '4-livres'
+    if: inputs.etape != '3-fichiers' && inputs.etape != '4-livres' && inputs.etape != 'verifier'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     outputs:
@@ -495,6 +495,46 @@ jobs:
           else
             python3 -m tuteur.tache resultat echec --raison "$RAISON"
           fi
+
+  verifier:
+    if: inputs.etape == 'verifier'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Contrôle 1
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          ATELIER_TOKEN: ${{ secrets.ATELIER_TOKEN }}
+        run: |
+          [ -n "$APP_URL" ] && [ -n "$ATELIER_TOKEN" ] || exit 3
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "Authorization: Bearer $ATELIER_TOKEN" -H "Content-Length: 0" "${APP_URL%/}/atelier/taches/00000000000000000000000000000000/prendre")
+          case "$code" in 409) ;; 401|403) exit 4 ;; *) exit 5 ;; esac
+      - name: Contrôle 2
+        if: ${{ !cancelled() }}
+        env:
+          MEGA_MAIL: ${{ secrets.MEGA_MAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        run: |
+          [ -n "$MEGA_MAIL" ] && [ -n "$MEGA_PASSWORD" ] || exit 3
+          bash outils/mega.sh catalogue > fichiers.json && jq -e 'length > 0' fichiers.json
+      - name: Contrôle 3
+        if: ${{ !cancelled() }}
+        env:
+          CLE: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          [ -n "$CLE" ] || exit 3
+          curl -sf -H "x-goog-api-key: $CLE" "https://generativelanguage.googleapis.com/v1beta/models?pageSize=5" | jq -e '.models | length > 0'
+      - name: Contrôle 4
+        if: ${{ !cancelled() }}
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          [ -n "$KAGGLE_API_TOKEN" ] || exit 3
+          pip install -q -r requirements-kaggle.txt
+          kaggle kernels list --mine --page-size 5
 
   nettoyer:
     needs: [demande, script, preparer, kaggle, voix, animation, video, fichiers, livres, bilan]
