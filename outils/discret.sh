@@ -3,6 +3,11 @@
 set -uo pipefail
 sortie="${RUNNER_TEMP:-/tmp}/sortie-${GITHUB_JOB:-x}.txt"
 debut=$(wc -l 2>/dev/null <"$sortie" || echo 0)
+if [ -z "${APP_URL:-}" ]; then
+  # Secret absent : l'adresse est celle de l'application publiée dans ce dépôt.
+  APP_URL=$(grep -oE 'https://[^"]+/manifest' "${GITHUB_WORKSPACE:-.}/cloudflare/public/manifest.webmanifest" 2>/dev/null | head -n 1 | sed 's#/manifest$##')
+  export APP_URL
+fi
 code=0
 bash -eo pipefail "$1" >>"$sortie" 2>&1 || code=$?
 if [ "$code" = 0 ]; then
