@@ -204,7 +204,7 @@ def controler(lecon, mode, nouvelle=False, matiere=""):
             mots = re.findall(r"\w+", texte.lower())
             if nouvelle and mode == "arabe" and p["langue"] == "fr" and mots and all(m in NOMBRES or len(m) == 1 for m in mots):
                 err.append(f"{ici} : « {texte} » est trop court pour la voix ; dis toute l'expression en français, "
-                           "par exemple « x égale trois », « le nombre trois » ou « le signe de a »")
+                           "par exemple « x égale trois », « le nombre trois » ou « le signe de a » ; pour une espèce chimique, son nom : « les ions hydroxyde »")
             if nouvelle and p["langue"] == "en" and matiere != "anglais":
                 err.append(f"{ici} : une partie « en » est réservée à la matière anglais")
             if p["langue"] == "ar":
@@ -225,6 +225,8 @@ def controler(lecon, mode, nouvelle=False, matiere=""):
                 err.append(f"{ici} : trop de français, {autres} mots pour {arabe} en arabe ; explique en arabe, garde en français "
                            "seulement les termes et la lecture des expressions")
         v = s["visuel"]
+        if nouvelle and v["type"] != "equation" and any("^" in m for l in v.get("lignes", []) for m in l.split("$")[::2]):
+            err.append(f"{ici} : puissance hors d'une formule, écris-la entre deux signes dollar : $10^{{-3}}$")
         if v["type"] in ("equation", "points") and not v.get("lignes"):
             err.append(f"{ici} : visuel « {v['type']} » sans lignes")
         if v["type"] == "equation":

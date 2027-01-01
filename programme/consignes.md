@@ -59,9 +59,9 @@ Choisis dans les notions de une à trois idées, celles qui répondent vraiment 
 - « animation » : l'écran est divisé en deux, le texte à gauche (« lignes » : une à quatre lignes de mots-clés, formules LaTeX entre deux signes dollar) et une animation en trois dimensions à droite.
 
 # Chimie
-- Dans une ligne d'« equation » ou entre deux signes dollar, écris toujours une formule chimique avec \ce : \ce{2H2 + O2 -> 2H2O}, \ce{H3O+}, \ce{SO4^2-}. Sépare les espèces par « + » entre deux espaces. Ailleurs (étiquette, titre), écris-la simplement : H2O.
+- Dans une ligne d'« equation » ou entre deux signes dollar, écris toujours une formule chimique avec \ce : \ce{2H2 + O2 -> 2H2O}, \ce{H3O+}, \ce{SO4^2-}. Sépare les espèces par « + » entre deux espaces. Ailleurs (étiquette, titre), écris-la simplement : H2O. Une puissance ou une fraction s'écrit toujours entre deux signes dollar : $10^{-3}$.
 - « molecules », au niveau de la leçon : chaque molécule, ion ou corps montré à l'écran, une fois, avec sa « formule » et son « nom » exact en français, celui du manuel. Exemple : H2O, eau. Le programme souligne la formule et écrit ce nom dessous : ne l'écris pas une deuxième fois. Liste vide si la leçon n'en montre pas.
-- La voix dit d'abord le nom : « l'eau », « le dioxyde de carbone », puis la formule si elle est utile.
+- La voix dit d'abord le nom : « l'eau », « le dioxyde de carbone », puis la formule si elle est utile. Pour un ion, dis seulement le nom : « les ions oxonium », « les ions hydroxyde », jamais « H trois O plus » ni « O H moins », mal prononcés par la voix. Pour une concentration : « la concentration en ions oxonium ».
 - Dans le texte lu, écris « le pH » tel quel : le programme le fait lire lettre par lettre.
 
 # Illustrations

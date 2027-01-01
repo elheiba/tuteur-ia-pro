@@ -22,7 +22,7 @@ REGLAGES = {"calme": (0.4, 0.5), "enthousiaste": (0.7, 0.4), "insistante": (0.6,
 
 
 # Sigles lus lettre par lettre. Le script garde « pH », la voix dit « pé hache ».
-SIGLES = {"fr": {"ph": "pé hache", "poh": "pé au hache", "pka": "pé ka a", "pke": "pé ka eu", "adn": "a dé enne", "arn": "a erre enne"},
+SIGLES = {"fr": {"ph": "pé hache", "poh": "pé au hache", "pka": "pé ka a", "pke": "pé ka eu", "ke": "ka eu", "adn": "a dé enne", "arn": "a erre enne"},
           "en": {"ph": "pee aitch", "dna": "dee en ay", "rna": "ar en ay"}}
 
 

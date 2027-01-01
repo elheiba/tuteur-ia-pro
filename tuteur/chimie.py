@@ -99,7 +99,7 @@ Pb = plomb""".splitlines())
 ELEMENTS = ("H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Ag Cd Sn Sb I Xe "
             "Cs Ba Pt Au Hg Pb Bi U").split()
 _ELEMENT = "(?:" + "|".join(sorted(ELEMENTS, key=len, reverse=True)) + ")"
-_BRUTE = re.compile(rf"(?<![\w$\\])(?:{_ELEMENT}\d*){{2,}}(?![\w])")  # H2O, NaCl... dans un texte simple
+_BRUTE = re.compile(rf"(?<![\w$\\])(?:{_ELEMENT}\d*){{2,}}(?:[+-](?![\w]))?(?![\w])")  # H2O, NaCl, H3O+... dans un texte simple
 _FLECHE = re.compile(r"((?:<=>>|<<=>|<-->|<=>|<->|->|<-)(?:\[[^\]]*\]){0,2})")
 _TERME = re.compile(r"(\d+(?:[/.,]\d+)?|n(?=\s*[A-Z(]))?\s*(.+?)\s*(\((?:s|l|g|aq)\))?\s*([v^↓↑]?)")
 
