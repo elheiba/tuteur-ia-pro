@@ -1,0 +1,29 @@
+{
+  "name": "ia",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/", "/gestion*", "/api/*", "/atelier/*", "/admin/*"]
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "tuteur-ia"
+    }
+  ],
+  "kv_namespaces": [{ "binding": "FICHIERS" }],
+  "triggers": { "crons": ["* * * * *"] },
+  "keep_vars": true,
+  "version_metadata": { "binding": "VERSION" },
+  "vars": {
+    "GITHUB_DEPOT": "elheiba/tuteur-ia-pro",
+    "GITHUB_WORKFLOW": "tuteur.yml",
+    "GITHUB_BRANCHE": "main",
+    "COMPTES_MAX": "10",
+    "LIMITE_PAR_JOUR": "3",
+    "EN_MEME_TEMPS": "1"
+  },
+  "observability": { "enabled": true }
+}

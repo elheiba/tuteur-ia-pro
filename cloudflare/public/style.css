@@ -1,0 +1,162 @@
+@font-face { font-family: Lexend; src: url(police/lexend.woff2) format("woff2"); font-weight: 100 900; font-display: swap; }
+:root {
+  --vert: #0b7668; --vert-clair: #d8eeea; --nuit: #12263a; --texte: #1b2733; --gris: #5d6b78;
+  --trait: #c9d2d9; --fond: #eef2f4; --jaune: #ffcc55; --rouge: #b3341f;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { font: 15px/1.45 Lexend, system-ui, sans-serif; color: var(--texte); background: #fff; }
+main { max-width: 720px; margin: 0 auto; padding: 20px 16px calc(96px + env(safe-area-inset-bottom)); min-height: 100%; }
+h1 { font-size: 1.6rem; line-height: 1.2; margin: 0 0 8px; color: var(--nuit); }
+h2 { font-size: 1.1rem; margin: 24px 0 8px; color: var(--nuit); }
+p { margin: 0 0 12px; }
+.gris { color: var(--gris); font-size: .92rem; }
+.logo { width: 60px; height: 60px; border-radius: 14px; display: block; margin: 8px 0 24px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button, .bouton {
+  display: inline-block; min-height: 44px; padding: 10px 16px; border: 1px solid var(--trait); border-radius: 12px;
+  background: #fff; cursor: pointer; text-decoration: none; color: var(--texte); text-align: center;
+}
+.plein { background: var(--vert); border-color: var(--vert); color: #fff; font-weight: 600; }
+.large { width: 100%; }
+button:disabled { opacity: .55; cursor: default; }
+.lien { border: 0; background: none; color: var(--vert); text-decoration: underline; padding: 10px 0; }
+:focus-visible { outline: 3px solid var(--jaune); outline-offset: 2px; }
+label, legend { display: block; font-weight: 600; font-size: .92rem; margin: 16px 0 6px; padding: 0; }
+input, select, textarea { width: 100%; min-height: 46px; padding: 10px 12px; border: 1px solid var(--trait); border-radius: 12px; background: #fff; }
+textarea { resize: vertical; }
+fieldset { border: 0; margin: 16px 0 0; padding: 0; }
+fieldset legend { margin-top: 0; }
+fieldset + *, .large + p, .defile + p { margin-top: 12px; }
+fieldset + fieldset { margin-top: 16px; }
+.rang { display: flex; gap: 10px; }
+.rang > * { flex: 1; min-width: 0; }
+.choix button[aria-pressed=true] { background: var(--vert); border-color: var(--vert); color: #fff; font-weight: 600; }
+.erreur { background: #fbe9e5; color: var(--rouge); border-radius: 12px; padding: 12px; margin: 16px 0; }
+.code { font: 600 1.35rem ui-monospace, monospace; background: var(--vert-clair); border-radius: 12px; padding: 18px; text-align: center; user-select: all; }
+.entete { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+.entete h1 { margin: 0; }
+.pastille { background: var(--vert-clair); color: var(--vert); font-weight: 600; border-radius: 8px; padding: 4px 10px; }
+.bulle { background: var(--vert); color: #fff; border-radius: 16px 16px 4px 16px; padding: 12px 16px; margin: 0 0 12px 15%; overflow-wrap: anywhere; }
+.reponse { background: var(--fond); border-radius: 16px; padding: 14px; margin-bottom: 20px; }
+.filtres { display: flex; gap: 8px; overflow-x: auto; padding: 3px 3px 12px; }
+.filtres button { flex: none; border-radius: 20px; background: var(--fond); border-color: transparent; }
+.filtres button[aria-pressed=true] { background: var(--nuit); color: #fff; }
+.maths { color: #c2391d; } .physique { color: #2458c5; } .chimie { color: #7a35ad; } .sciences-naturelles { color: #1f7a33; } .francais { color: #a8235f; } .anglais { color: #8a5200; }
+.matiere { font-size: .85rem; font-weight: 600; }
+video { width: 100%; max-height: 60vh; background: var(--nuit); border-radius: 12px; display: block; }
+#menu { position: fixed; inset: auto 0 0; background: #fff; border-top: 1px solid var(--trait); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); }
+table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--trait); vertical-align: top; overflow-wrap: anywhere; }
+.defile { overflow-x: auto; }
+.admin { max-width: 1080px; }
+.icone { width: 1.35em; height: 1.35em; flex: none; vertical-align: -.3em; }
+.nu { border: 0; background: none; padding: 10px; min-width: 44px; font-size: 1.1rem; }
+.fort { text-decoration: none; font-weight: 600; }
+.info { background: #fff1d1; border-radius: 12px; padding: 12px; margin: 0 0 16px; }
+.info .icone { margin-right: 8px; }
+.plein .icone { margin-right: 6px; }
+
+.partie { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 12px; padding: 12px; margin-top: 10px; }
+.partie > div { flex: 1; min-width: 0; }
+.partie p { margin: 0; }
+.rond { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 10px; flex: none; background: var(--vert-clair); color: var(--vert); }
+.rond.pdf { background: #fbe0da; color: #c2391d; }
+progress { width: 100%; height: 5px; margin-top: 8px; display: block; accent-color: var(--vert); }
+
+.poser { position: sticky; bottom: calc(76px + env(safe-area-inset-bottom)); background: #fff; padding: 8px 0; }
+.champ { margin: 0; border: 1px solid var(--trait); border-radius: 12px; padding: 8px 12px 4px; font-weight: 400; font-size: .85rem; color: var(--gris); }
+.champ select { border: 0; padding: 0; min-height: 30px; font-weight: 600; font-size: 1rem; color: var(--texte); }
+.champ:focus-within { border-color: var(--vert); }
+.envoi { display: flex; align-items: center; background: var(--fond); border-radius: 28px; padding: 5px; margin-top: 10px; }
+.envoi input { border: 0; background: none; padding: 0 14px; }
+.envoi button { width: 44px; border-radius: 50%; padding: 0; flex: none; }
+.envoi .icone { margin: 0; }
+
+.grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px 12px; }
+.carte { text-align: left; padding: 0; border: 0; border-radius: 12px; background: none; display: flex; flex-direction: column; justify-content: flex-start; }
+.carte b { line-height: 1.3; overflow-wrap: anywhere; }
+.vignette { display: grid; place-items: center; aspect-ratio: 16 / 9; border-radius: 12px; background: var(--nuit); color: #fff; position: relative; overflow: hidden; }
+.vignette > .icone { width: 30px; height: 30px; opacity: .85; }
+.vignette.image > .icone { display: none; }
+.vignette img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.vignette span { position: absolute; right: 6px; bottom: 6px; font-size: .75rem; background: #12263acc; border-radius: 6px; padding: 2px 6px; }
+.carte .vignette { margin-bottom: 8px; }
+.fond-physique { background: #1c3c78; } .fond-chimie { background: #4b2a68; } .fond-sciences-naturelles { background: #1d4a2c; } .fond-francais { background: #6b1a40; } .fond-anglais { background: #5c3a08; }
+.ligne { display: flex; flex-wrap: wrap; gap: 4px 6px; justify-content: space-between; margin-top: 4px; }
+.ligne:has(.etiquette) { justify-content: flex-start; }
+.ici { color: var(--vert); font-weight: 600; font-size: .82rem; }
+.etiquette { display: inline-flex; align-items: center; gap: 4px; background: var(--fond); border-radius: 6px; padding: 3px 7px; font-size: .8rem; }
+input[type=search] { margin-bottom: 12px; }
+
+.garde { display: flex; align-items: center; gap: 12px; width: 100%; border: 0; padding: 0; margin: 0 0 14px; text-align: left; color: var(--vert); }
+.garde > div:nth-child(2) { flex: 1; min-width: 0; color: var(--texte); }
+.garde .vignette { width: 104px; flex: none; }
+.garde p { margin: 2px 0 0; }
+.perdu .vignette { filter: grayscale(1); opacity: .55; }
+
+.titre-lecon { display: flex; align-items: center; gap: 4px; margin: 0 0 8px -10px; }
+.titre-lecon h1 { font-size: 1.15rem; margin: 0; }
+.onglets { display: flex; margin: 0 -16px; border-bottom: 1px solid var(--trait); }
+.onglets button { flex: 1; border: 0; border-radius: 0; background: none; color: var(--gris); }
+.onglets button[aria-pressed=true] { color: var(--vert); font-weight: 600; box-shadow: inset 0 -3px var(--vert); }
+.onglets .icone { margin-right: 6px; }
+.papier { background: #d3dade; margin: 0 -16px 16px; padding: 12px; }
+.feuille { background: #fff; box-shadow: 0 1px 6px #0003; scroll-margin-top: 60px; }
+.feuille canvas { width: 100%; height: 100%; display: block; }
+.papier p { text-align: center; font-size: .82rem; color: #35424e; margin: 8px 0 14px; }
+.lecteur { margin: 0 -16px 8px; }
+.lecteur video { border-radius: 0; }
+.attente { text-align: center; color: var(--gris); padding: 36px 12px; margin: 0; }
+.lecteur .attente { background: var(--nuit); color: #fff; }
+.avis { margin-top: 14px; }
+details { margin: 20px 0; }
+
+.reglage { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; padding: 14px 0; border: 0; border-bottom: 1px solid var(--trait); border-radius: 0; background: none; color: var(--vert); }
+.reglage > div { flex: 1; color: var(--texte); }
+.reglage b { font-weight: 500; }
+.reglage p { margin: 0; }
+.reglage + .plein, .reglage + div + .plein { margin-top: 18px; }
+.identite { display: flex; align-items: center; gap: 14px; margin: 8px 0 20px; }
+.identite > span { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--jaune); font-size: 1.4rem; font-weight: 600; }
+.identite b { font-size: 1.15rem; } .identite p { margin: 0; }
+.fiche { display: flex; align-items: center; gap: 26px; background: var(--vert-clair); border-radius: 14px; padding: 16px; margin-bottom: 10px; }
+.fiche span { display: block; font-size: .85rem; } .fiche b { font-size: 1.4rem; }
+.fiche button { margin-left: auto; }
+
+dialog { border: 0; border-radius: 18px; padding: 20px; max-width: min(420px, calc(100vw - 32px)); color: var(--texte); }
+dialog::backdrop { background: #12263a99; }
+dialog h2 { margin-top: 0; }
+
+#menu button { flex: 1; max-width: 160px; border: 0; border-radius: 0; font-size: .78rem; padding: 8px 2px 10px; background: none; color: var(--gris); }
+#menu span { display: grid; place-items: center; width: 52px; height: 30px; margin: 0 auto 3px; border-radius: 15px; font-size: 1.05rem; }
+#menu button[aria-current=page] { color: var(--vert); font-weight: 600; }
+#menu button[aria-current=page] span { background: var(--vert-clair); }
+#ecran:has(.poser) { display: flex; flex-direction: column; min-height: 100dvh; padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+#ecran .poser { margin-top: auto; }
+div.erreur { margin: 10px 0 0; }
+div.erreur p { margin: 4px 0 10px; }
+.preparation { background: #fff; border-radius: 12px; padding: 14px; margin-top: 10px; }
+.onglets ~ section .preparation { background: var(--fond); margin-top: 20px; }
+.preparation p { margin: 0 0 8px; }
+.preparation .gris { margin: 12px 0 0; }
+.etape { color: var(--vert); font-weight: 500; }
+.points { display: inline-flex; gap: 4px; margin-right: 10px; }
+.points i { width: 8px; height: 8px; border-radius: 50%; background: var(--vert); animation: saut 1.2s infinite ease-in-out; }
+.points i:nth-child(2) { animation-delay: .15s; } .points i:nth-child(3) { animation-delay: .3s; }
+@keyframes saut { 0%, 60%, 100% { transform: none; opacity: .4; } 30% { transform: translateY(-6px); opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .points i { animation: none; } }
+.livre .rond { width: 48px; height: 56px; }
+.rond.maths { background: #fbe0da; color: #c2391d; } .rond.physique { background: #dde6fa; color: #1f4fb8; }
+.rond.chimie { background: #eee0f5; color: #7a2f9e; } .rond.sciences-naturelles { background: #dcefe1; color: #1d7a3a; }
+.rond.francais { background: #f9dfea; color: #a8235f; } .rond.anglais { background: #f7e8cf; color: #8a5200; }
+.seule { background: var(--fond); }
+.position { position: sticky; top: 0; z-index: 1; background: #fff; border-bottom: 1px solid var(--trait); margin: 0 -16px; padding: 6px 16px; }
+.position label { display: flex; align-items: center; gap: 8px; margin: 0; font-weight: 400; }
+.position input { width: 84px; min-height: 40px; padding: 4px 10px; text-align: center; }
+.papier .preparation { margin: 0; }
+.papier > .large { background: #fff; }
+.papier .preparation p { text-align: left; font-size: 1rem; color: var(--texte); margin: 0 0 10px; }
+.position:not([hidden]) + div .plein { margin: 14px 0 4px; }
+@media (max-width: 420px) { #menu button { font-size: .7rem; justify-content: flex-start; } }
