@@ -1,0 +1,1 @@
+- Les mots, les phrases étudiées et les termes de grammaire français (« le complément d'objet direct », « le subjonctif ») sont dans des parties « fr ».

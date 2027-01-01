@@ -1,0 +1,5 @@
+/* Les lettres et les chiffres des formules sont écrits à la main ; KaTeX garde les symboles et la mise en page. */
+.manuscrit, .manuscrit .katex, .manuscrit .katex .mathnormal, .manuscrit .katex .mathrm, .manuscrit .katex .textrm {
+  font-family: "Patrick Hand", KaTeX_Main, "Noto Sans", sans-serif;
+}
+.manuscrit .katex .mathnormal { font-family: "Patrick Hand", KaTeX_Math, serif; font-style: normal; }

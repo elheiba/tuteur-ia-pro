@@ -1,0 +1,4 @@
+# PyPI ne contient pas encore la voix multilingue v3 : version figée du dépôt officiel.
+setuptools<81
+soundfile==0.13.1
+chatterbox-tts @ git+https://github.com/resemble-ai/chatterbox.git@cc812d31d4a9b05452a1b906b086f5417a4cbd4a

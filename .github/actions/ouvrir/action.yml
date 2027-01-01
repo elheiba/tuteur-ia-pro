@@ -1,0 +1,29 @@
+name: ouvrir
+inputs:
+  nom: { required: true }
+  dossier: { default: . }
+  cle: { required: true }
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v8
+      with:
+        pattern: ${{ inputs.nom }}
+        path: ${{ runner.temp }}/recu-${{ github.job }}
+        merge-multiple: true
+    - shell: bash outils/discret.sh {0}
+      env:
+        NOM: ${{ inputs.nom }}
+        DOSSIER: ${{ inputs.dossier }}
+        CLE: ${{ inputs.cle }}
+      run: |
+        mapfile -t paquets < <(compgen -G "$RUNNER_TEMP/recu-$GITHUB_JOB/$NOM.bin")
+        # Un nom exact doit exister ; un motif peut ne rien trouver.
+        if [ "${#paquets[@]}" = 0 ]; then case "$NOM" in *\**) exit 0 ;; *) exit 1 ;; esac; fi
+        mkdir -p "$DOSSIER"
+        for paquet in "${paquets[@]}"; do
+          # Déchiffré et vérifié en entier avant d'être ouvert.
+          gpg --batch --yes --no-symkey-cache --pinentry-mode loopback --passphrase-fd 3 -o "$RUNNER_TEMP/clair.tgz" --decrypt "$paquet" 3<<<"$CLE"
+          tar -C "$DOSSIER" -xzf "$RUNNER_TEMP/clair.tgz"
+          rm "$RUNNER_TEMP/clair.tgz" "$paquet"
+        done

@@ -1,0 +1,20 @@
+{
+  "name": "tuteur-video",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@fontsource/noto-sans": "^5.0.0",
+    "@fontsource/noto-sans-arabic": "^5.0.0",
+    "@fontsource/patrick-hand": "^5.3.1",
+    "@iconify-json/fluent-emoji-flat": "1.2.6",
+    "@remotion/cli": "4.0.552",
+    "katex": "0.19.5",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.552"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "typescript": "^5.8.0"
+  }
+}

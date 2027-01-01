@@ -1,0 +1,515 @@
+name: Atelier
+run-name: "Atelier ${{ inputs.tache }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      etape:
+        type: choice
+        options: [complet, 2-video, 3-fichiers, 4-livres]
+      tache:
+        required: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash outils/discret.sh {0}
+
+concurrency:
+  group: atelier-${{ inputs.tache }}
+
+env:
+  TACHE: ${{ inputs.tache }}
+
+jobs:
+  demande:
+    if: inputs.etape != '3-fichiers' && inputs.etape != '4-livres'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      langue: ${{ steps.lire.outputs.langue }}
+      voix: ${{ 'chatterbox' }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Lire la demande
+        id: lire
+        env:
+          ETAPE: ${{ inputs.etape }}
+          APP_URL: ${{ secrets.APP_URL }}
+          ATELIER_TOKEN: ${{ secrets.ATELIER_TOKEN }}
+        run: |
+          python3 -m tuteur.tache prendre
+          echo "langue=$(jq -r .langue demande.json)" >> "$GITHUB_OUTPUT"
+      - uses: ./.github/actions/sceller
+        with:
+          nom: a
+          chemin: demande.json
+          cle: ${{ secrets.ATELIER_TOKEN }}${{ secrets.MEGA_PASSWORD }}
+
+  script:
+    needs: demande
+    if: inputs.etape != '2-video'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    outputs:
+      raison: ${{ steps.livres.outputs.raison || steps.lecon.outputs.raison }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: ./.github/actions/ouvrir
+        with:
+          nom: a
+          cle: ${{ secrets.ATELIER_TOKEN }}${{ secrets.MEGA_PASSWORD }}
+      - name: Prévenir l'application
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          ATELIER_TOKEN: ${{ secrets.ATELIER_TOKEN }}
+        run: python -m tuteur.tache progres script --minutes 200
+      - name: Installer
+        run: |
+          pip install -q -r requirements-script.txt
+          npm ci --prefix remotion --no-audit --no-fund
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq poppler-utils tesseract-ocr tesseract-ocr-fra tesseract-ocr-ara
+      - name: Récupérer les livres de la matière
+        id: livres
+        env:
+          MEGA_MAIL: ${{ secrets.MEGA_MAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        run: |
+          code=0
+          bash outils/mega.sh livres "$(jq -r .classe demande.json)" "$(jq -r .matiere demande.json)" "$(jq -r .serie demande.json)" livres || code=$?
+          if [ -f raison.txt ]; then echo "raison=$(cat raison.txt)" >> "$GITHUB_OUTPUT"; fi
+          exit "$code"
+      - name: Écrire et contrôler la leçon
+        id: lecon
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+        run: |
+          code=0
+          python -m tuteur.script --livres livres --index index --existants existants.txt --sortie travail || code=$?
+          if [ -f raison.txt ]; then echo "raison=$(cat raison.txt)" >> "$GITHUB_OUTPUT"; fi
+          exit "$code"
+      - name: Garder le texte des livres sur MEGA
+        if: ${{ !cancelled() && hashFiles('index/*.json') != '' }}
+        env:
+          MEGA_MAIL: ${{ secrets.MEGA_MAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        run: bash outils/mega.sh envoyer index tuteur-ia/livres-index
+      - name: Déposer sur MEGA
+        if: ${{ !cancelled() && hashFiles('travail/*') != '' }}
+        env:
+          MEGA_MAIL: ${{ secrets.MEGA_MAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        run: |
+          dossier=$(jq -r .dossier demande.json)
+          bash outils/mega.sh envoyer travail "$dossier"
+          if [ -z "$TACHE" ]; then
+            echo "Leçon déposée dans MEGA : \`$dossier\`. À relire : \`relecture.md\`." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: ./.github/actions/sceller
+        with:
+          nom: a
+          chemin: demande.json
+          cle: ${{ secrets.ATELIER_TOKEN }}${{ secrets.MEGA_PASSWORD }}
+
+  preparer:
+    needs: [demande, script]
+    if: ${{ !cancelled() && needs.demande.result == 'success' && (inputs.etape == '2-video' || (inputs.etape == 'complet' && needs.script.result == 'success')) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      kaggle: ${{ steps.segments.outputs.kaggle }}
+      segments: ${{ steps.segments.outputs.segments }}
+      animations: ${{ steps.segments.outputs.animations }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: ./.github/actions/ouvrir
+        with:
+          nom: a
+          cle: ${{ secrets.ATELIER_TOKEN }}${{ secrets.MEGA_PASSWORD }}
+      - name: Installer
+        run: |
+          pip install -q -r requirements-essai.txt -r requirements-script.txt
+          npm ci --prefix remotion --no-audit --no-fund
+      - name: Récupérer et contrôler la leçon
+        env:
+          MEGA_MAIL: ${{ secrets.MEGA_MAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        run: |
+          bash outils/mega.sh recevoir "$(jq -r .dossier demande.json)" travail
+          test -f travail/script.json || { echo "Aucun script sur MEGA : lance d'abord l'étape 1."; exit 1; }
+          python -m tuteur.montage --script travail/script.json --mode "$(jq -r .langue demande.json)" --controle-seul
+      - name: Compléter le tachkil
+        if: needs.demande.outputs.langue == 'arabe'
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          MEGA_MAIL: ${{ secrets.MEGA_MAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        run: |
+          cp travail/script.json avant.json
+          python -m tuteur.tachkil --script travail/script.json
+          if ! cmp -s avant.json travail/script.json; then
+            mkdir complet && cp travail/script.json complet/
+            bash outils/mega.sh envoyer complet "$(jq -r .dossier demande.json)"
+          fi
+      - name: Produire la fiche PDF
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
+          MEGA_MAIL: ${{ secrets.MEGA_MAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+          APP_URL: ${{ secrets.APP_URL }}
+          ATELIER_TOKEN: ${{ secrets.ATELIER_TOKEN }}
+        run: |
+          python -m tuteur.tache progres pdf --minutes 60
+          dossier=$(jq -r .dossier demande.json)
+          chapitre=$(dirname "$(dirname "$dossier")")
+          nom=$(basename "$dossier").pdf
+          python -m tuteur.fiche --script travail/script.json --fiche travail/fiche.json --sortie "pdf/$nom"
+          mkdir -p texte && cp travail/fiche.json texte/
+          bash outils/mega.sh envoyer texte "$dossier"
+          bash outils/mega.sh envoyer pdf "$chapitre"
+          python -m tuteur.tache fichier pdf "pdf/$nom"
+      - name: Lister les voix et les animations à produire
+        id: segments
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+          APP_URL: ${{ secrets.APP_URL }}
+          ATELIER_TOKEN: ${{ secrets.ATELIER_TOKEN }}
+        run: |
+          segments=$(python -m tuteur.voix --script travail/script.json --audio travail/audio --a-faire)
+          animations=$(python -m tuteur.animation --script travail/script.json --sortie travail/audio --a-faire)
+          kaggle=$(python -m tuteur.voix_kaggle --script travail/script.json --audio travail/audio --choisir)
+          echo "Voix sur Kaggle : $kaggle"
+          echo "kaggle=$kaggle" >> "$GITHUB_OUTPUT"
+          echo "segments=$segments" >> "$GITHUB_OUTPUT"
+          echo "animations=$animations" >> "$GITHUB_OUTPUT"
+          python -m tuteur.tache progres voix --minutes 240
+      - uses: ./.github/actions/sceller
+        with:
+          nom: b
+          chemin: travail
+          cle: ${{ secrets.ATELIER_TOKEN }}${{ secrets.MEGA_PASSWORD }}
+
+  kaggle:
+    name: voix (Kaggle)
+    needs: [demande, preparer]
+    if: ${{ !cancelled() && needs.preparer.result == 'success' && needs.demande.outputs.voix == 'chatterbox' && needs.preparer.outputs.segments != '[]' && needs.preparer.outputs.kaggle == 'oui' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    outputs:
+      segments: ${{ steps.reste.outputs.segments }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: ./.github/actions/ouvrir
+        with:
+          nom: b
+          dossier: travail
+          cle: ${{ secrets.ATELIER_TOKEN }}${{ secrets.MEGA_PASSWORD }}
+      - name: Installer
+        run: pip install -q -r requirements-kaggle.txt
+      - name: Produire la voix sur Kaggle
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: python -m tuteur.voix_kaggle --script travail/script.json --audio travail/audio
+      - uses: ./.github/actions/sceller
+        with:
+          nom: c-kaggle
+          chemin: travail/audio/*.wav
+          cle: ${{ secrets.ATELIER_TOKEN }}${{ secrets.MEGA_PASSWORD }}
+      - name: Lister ce qui reste pour GitHub
+        id: reste
+        run: echo "segments=$(python -m tuteur.voix --script travail/script.json --audio travail/audio --a-faire)" >> "$GITHUB_OUTPUT"
+
+  voix:
+    name: voix (segment ${{ matrix.segment }})
+    needs: [demande, preparer, kaggle]
+    if: ${{ !cancelled() && needs.preparer.result == 'success' && needs.demande.outputs.voix == 'chatterbox' && (needs.kaggle.outputs.segments || needs.preparer.outputs.segments) != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        segment: ${{ fromJSON(needs.kaggle.outputs.segments || needs.preparer.outputs.segments) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - uses: ./.github/actions/ouvrir
+        with:
+          nom: b
+          dossier: travail
+          cle: ${{ secrets.ATELIER_TOKEN }}${{ secrets.MEGA_PASSWORD }}
+      - name: Installer
+        run: |
+          pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q -r requirements-voix.txt
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/huggingface
+          key: chatterbox-v3
+      - name: Produire la voix
+        env:
+          SEGMENT: ${{ matrix.segment }}
+        run: python -m tuteur.voix --script travail/script.json --audio travail/audio --segments "$SEGMENT"
+      - uses: ./.github/actions/sceller
+        if: ${{ !cancelled() }}
+        with:
+          nom: c-${{ matrix.segment }}
+          chemin: travail/audio/*.wav
+          cle: ${{ secrets.ATELIER_TOKEN }}${{ secrets.MEGA_PASSWORD }}
+
+  animation:
+    name: animation (segment ${{ matrix.segment }})
+    needs: preparer
+    if: ${{ !cancelled() && needs.preparer.result == 'success' && needs.preparer.outputs.animations != '[]' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        segment: ${{ fromJSON(needs.preparer.outputs.animations) }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - uses: ./.github/actions/ouvrir
+        with:
+          nom: b
+          dossier: travail
+          cle: ${{ secrets.ATELIER_TOKEN }}${{ secrets.MEGA_PASSWORD }}
+      - name: Installer Blender
+        run: |
+          pip install -q -r requirements-blender.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libxkbcommon0 libsm6 libgl1 libegl1
+      - name: Produire l'animation
+        env:
+          SEGMENT: ${{ matrix.segment }}
+        run: python -m tuteur.animation --script travail/script.json --sortie travail/audio --segment "$SEGMENT"
+      - uses: ./.github/actions/sceller
+        with:
+          nom: c-animation-${{ matrix.segment }}
+          chemin: travail/audio/anim-*.mp4
+          cle: ${{ secrets.ATELIER_TOKEN }}${{ secrets.MEGA_PASSWORD }}
+
+  video:
+    needs: [demande, preparer, kaggle, voix, animation]
+    if: ${{ !cancelled() && needs.preparer.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    outputs:
+      raison: ${{ steps.voix.outcome == 'failure' && 'voix' || steps.depot.outcome == 'failure' && 'depot' || 'montage' }}
+    env:
+      VOIX: ${{ needs.demande.outputs.voix }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: ./.github/actions/ouvrir
+        with:
+          nom: a
+          cle: ${{ secrets.ATELIER_TOKEN }}${{ secrets.MEGA_PASSWORD }}
+      - uses: ./.github/actions/ouvrir
+        with:
+          nom: b
+          dossier: travail
+          cle: ${{ secrets.ATELIER_TOKEN }}${{ secrets.MEGA_PASSWORD }}
+      - uses: ./.github/actions/ouvrir
+        with:
+          nom: c-*
+          dossier: travail/audio
+          cle: ${{ secrets.ATELIER_TOKEN }}${{ secrets.MEGA_PASSWORD }}
+      - name: Installer
+        run: |
+          pip install -q -r requirements-essai.txt
+          npm ci --prefix remotion --no-audit --no-fund
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg espeak-ng
+      - name: Voix robot
+        if: needs.demande.outputs.voix == 'essai'
+        run: python -m tuteur.voix --script travail/script.json --audio travail/audio --moteur essai
+      - name: Garder l'audio et les animations sur MEGA
+        if: ${{ !cancelled() }}
+        env:
+          MEGA_MAIL: ${{ secrets.MEGA_MAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        run: if [ -d travail/audio ]; then bash outils/mega.sh envoyer travail/audio "$(jq -r .dossier demande.json)/audio"; fi
+      - name: Assembler la voix
+        id: voix
+        run: python -m tuteur.voix --script travail/script.json --audio travail/audio --moteur "$VOIX" --assembler
+      - name: Produire la vidéo
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          ATELIER_TOKEN: ${{ secrets.ATELIER_TOKEN }}
+        run: |
+          python -m tuteur.tache progres montage --minutes 60
+          bash outils/video.sh travail "$(jq -r .langue demande.json)" "$VOIX" "$(basename "$(jq -r .dossier demande.json)")"
+      - name: Déposer la vidéo
+        id: depot
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          ATELIER_TOKEN: ${{ secrets.ATELIER_TOKEN }}
+          MEGA_MAIL: ${{ secrets.MEGA_MAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        run: |
+          python -m tuteur.tache progres depot --minutes 30
+          dossier=$(jq -r .dossier demande.json)
+          chapitre=$(dirname "$(dirname "$dossier")")
+          bash outils/mega.sh envoyer travail/video "$chapitre"
+          if [ -n "$TACHE" ]; then
+            video="travail/video/$(basename "$dossier").mp4"
+            python -m tuteur.tache fichier video "$video"
+            { python -m tuteur.vignette --props travail/props.json --video "$video" --sortie vignette.jpg \
+              && python -m tuteur.tache fichier vignette vignette.jpg; } || echo "::warning::Vignette absente"
+            python -m tuteur.tache resultat prete --script travail/script.json --props travail/props.json
+          else
+            echo "Vidéo déposée dans MEGA : \`$chapitre\`" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  fichiers:
+    if: inputs.etape == '3-fichiers'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      ATELIER_TOKEN: ${{ secrets.ATELIER_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Lire la demande
+        env:
+          ETAPE: ${{ inputs.etape }}
+        run: python3 -m tuteur.tache prendre
+      - name: Reprendre sur MEGA et transmettre
+        env:
+          MEGA_MAIL: ${{ secrets.MEGA_MAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        run: |
+          dossier=$(jq -r .dossier demande.json)
+          for genre in $(jq -r '.fichiers[]' demande.json); do
+            if [ "$genre" = pdf ]; then nom=$(basename "$dossier").pdf; else nom=$(basename "$dossier").mp4; fi
+            bash outils/mega.sh fichier "$(dirname "$(dirname "$dossier")")/$nom" "$genre"
+            python3 -m tuteur.tache fichier "$genre" "$genre"
+          done
+          python3 -m tuteur.tache resultat prete
+      - name: Dire que la reprise a échoué
+        if: failure()
+        run: python3 -m tuteur.tache resultat echec --raison mega
+
+  livres:
+    if: inputs.etape == '4-livres'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      APP_URL: ${{ secrets.APP_URL }}
+      ATELIER_TOKEN: ${{ secrets.ATELIER_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Lire la demande
+        if: inputs.tache != ''
+        run: python3 -m tuteur.tache prendre-livre
+      - name: Lire MEGA et transmettre
+        env:
+          MEGA_MAIL: ${{ secrets.MEGA_MAIL }}
+          MEGA_PASSWORD: ${{ secrets.MEGA_PASSWORD }}
+        run: |
+          bash outils/mega.sh catalogue > fichiers.json
+          if [ -z "$TACHE" ]; then
+            python3 -m tuteur.catalogue --sortie catalogue.json < fichiers.json
+            exit 0
+          fi
+          python3 -m tuteur.catalogue --sortie catalogue.json --demande demande.json < fichiers.json
+          livre=$(jq -r '.livre // empty' demande.json)
+          if [ -z "$livre" ]; then
+            python3 -m tuteur.tache catalogue catalogue.json
+          else
+            bash outils/mega.sh fichier "$livre" livre.pdf
+            python3 -m tuteur.tache livre livre.pdf
+          fi
+      - name: Dire que l'envoi a échoué
+        if: failure() && inputs.tache != ''
+        run: python3 -m tuteur.tache resultat echec --raison mega
+
+  bilan:
+    needs: [demande, script, preparer, video]
+    if: ${{ always() && inputs.tache != '' && needs.demande.result == 'success' && needs.video.result != 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Dire pourquoi la vidéo manque
+        env:
+          RAISON: ${{ needs.script.outputs.raison || needs.video.outputs.raison || 'script' }}
+          APP_URL: ${{ secrets.APP_URL }}
+          ATELIER_TOKEN: ${{ secrets.ATELIER_TOKEN }}
+        run: |
+          if [ "$RAISON" = refusee ]; then
+            python3 -m tuteur.tache resultat refusee
+          else
+            python3 -m tuteur.tache resultat echec --raison "$RAISON"
+          fi
+
+  nettoyer:
+    needs: [demande, script, preparer, kaggle, voix, animation, video, fichiers, livres, bilan]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts?per_page=100" --jq '.artifacts[].id' |
+            while read -r id; do gh api -X DELETE "repos/$GITHUB_REPOSITORY/actions/artifacts/$id"; done

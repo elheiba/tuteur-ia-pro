@@ -1,0 +1,36 @@
+name: sceller
+inputs:
+  nom: { required: true }
+  chemin: { required: true }
+  cle: { required: true }
+runs:
+  using: composite
+  steps:
+    - id: paquet
+      shell: bash outils/discret.sh {0}
+      env:
+        NOM: ${{ inputs.nom }}
+        CHEMIN: ${{ inputs.chemin }}
+        CLE: ${{ inputs.cle }}
+      run: |
+        [ "${#CLE}" -ge 24 ]
+        if [ -d "$CHEMIN" ]; then
+          dossier=$CHEMIN; fichiers=(.)
+        else
+          dossier=$(dirname "$CHEMIN"); motif=$(basename "$CHEMIN"); fichiers=()
+          if [ -d "$dossier" ]; then mapfile -t fichiers < <(cd "$dossier" && compgen -G "$motif"); fi
+        fi
+        if [ "${#fichiers[@]}" = 0 ]; then exit 0; fi
+        sortie="$RUNNER_TEMP/$NOM.bin"
+        tar -C "$dossier" -czf - -- "${fichiers[@]}" \
+          | gpg --batch --yes --no-symkey-cache --pinentry-mode loopback --passphrase-fd 3 \
+              --symmetric --cipher-algo AES256 --s2k-digest-algo SHA512 --s2k-count 65011712 -o "$sortie" 3<<<"$CLE"
+        echo "fichier=$sortie" >> "$GITHUB_OUTPUT"
+    - if: steps.paquet.outputs.fichier != ''
+      uses: actions/upload-artifact@v7
+      with:
+        name: ${{ inputs.nom }}
+        path: ${{ steps.paquet.outputs.fichier }}
+        overwrite: true
+        retention-days: 1
+        compression-level: 0

@@ -1,0 +1,3 @@
+- Les mots, les phrases et les noms de temps anglais sont dans des parties « en », pour que la voix les prononce en anglais : « present perfect », « She has lived here ». Une partie « en » contient seulement de l'anglais.
+- L'explication reste dans la langue demandée plus bas. Donne le sens de chaque phrase anglaise au moins une fois.
+- À l'écran, les titres sont en français et les phrases étudiées en anglais.
