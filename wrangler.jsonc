@@ -10,7 +10,8 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "tuteur-ia"
+      "database_name": "tuteur-ia",
+      "database_id": "4aeffcda-60c1-4a0f-83d8-92185d3753e7"
     }
   ],
   "kv_namespaces": [{ "binding": "FICHIERS" }],
